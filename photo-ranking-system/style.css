@@ -1,0 +1,98 @@
+/* ===================================================
+   PhotoRank Gallery - Custom CSS Styles
+   =================================================== */
+
+/* Smooth Card Appearance Animation */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.photo-card-anim {
+  animation: fadeInUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Gold Rank #1 Shimmer Glow */
+.rank-badge-gold {
+  background: linear-gradient(135deg, #f59e0b, #fbbf24, #d97706);
+  color: #1e1b4b;
+  box-shadow: 0 0 15px rgba(245, 158, 11, 0.45);
+  border: 2px solid #fde68a;
+}
+
+/* Silver Rank #2 */
+.rank-badge-silver {
+  background: linear-gradient(135deg, #94a3b8, #cbd5e1, #64748b);
+  color: #0f172a;
+  box-shadow: 0 0 12px rgba(148, 163, 184, 0.35);
+  border: 2px solid #f1f5f9;
+}
+
+/* Bronze Rank #3 */
+.rank-badge-bronze {
+  background: linear-gradient(135deg, #b45309, #d97706, #78350f);
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(217, 119, 6, 0.35);
+  border: 2px solid #fcd34d;
+}
+
+/* Standard Rank #4+ */
+.rank-badge-standard {
+  background: rgba(15, 23, 42, 0.85);
+  color: #ffffff;
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+/* Drag over visual effect */
+#drop-zone.drag-active {
+  border-color: #6366f1 !important;
+  background-color: rgba(99, 102, 241, 0.08) !important;
+  transform: scale(1.01);
+}
+
+/* Card Hover overlay button actions */
+.card-action-btn {
+  @apply w-8 h-8 rounded-lg bg-white/90 dark:bg-slate-900/90 text-slate-700 dark:text-slate-200 flex items-center justify-center text-xs shadow-md backdrop-blur-sm transition-transform active:scale-90 hover:bg-white dark:hover:bg-slate-800;
+}
+
+/* Toast Slide in Animation */
+@keyframes toastSlideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.toast-anim {
+  animation: toastSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.4);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(156, 163, 175, 0.7);
+}

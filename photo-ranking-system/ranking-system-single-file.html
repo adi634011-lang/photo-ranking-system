@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="hi" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhotoRank | Photo Upload & Dynamic Ranking System</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Font Awesome Icons CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .photo-card-anim {
+      animation: fadeInUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .rank-badge-gold {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24, #d97706);
+      color: #1e1b4b;
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.45);
+      border: 2px solid #fde68a;
+    }
+    .rank-badge-silver {
+      background: linear-gradient(135deg, #94a3b8, #cbd5e1, #64748b);
+      color: #0f172a;
+      box-shadow: 0 0 12px rgba(148, 163, 184, 0.35);
+      border: 2px solid #f1f5f9;
+    }
+    .rank-badge-bronze {
+      background: linear-gradient(135deg, #b45309, #d97706, #78350f);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(217, 119, 6, 0.35);
+      border: 2px solid #fcd34d;
+    }
+    .rank-badge-standard {
+      background: rgba(15, 23, 42, 0.85);
+      color: #ffffff;
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    #drop-zone.drag-active {
+      border-color: #6366f1 !important;
+      background-color: rgba(99, 102, 241, 0.08) !important;
+      transform: scale(1.01);
+    }
+    .card-action-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background-color: rgba(255, 255, 255, 0.9);
+      color: #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      transition: all 0.2s;
+    }
+    .dark .card-action-btn {
+      background-color: rgba(15, 23, 42, 0.9);
+      color: #e2e8f0;
+    }
+    .card-action-btn:hover {
+      background-color: #ffffff;
+      transform: scale(1.1);
+    }
+    .dark .card-action-btn:hover {
+      background-color: #1e293b;
+    }
+    @keyframes toastSlideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .toast-anim {
+      animation: toastSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-300 antialiased font-sans">
+
+  <!-- ================= TOP NAVBAR ================= -->
+  <header class="sticky top-0 z-40 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
+          <i class="fa-solid fa-trophy text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-400 dark:to-purple-400 bg-clip-text text-transparent">
+            PhotoRank
+          </h1>
+          <p class="text-[11px] font-medium text-slate-400 -mt-1 hidden sm:block">Dynamic Photo Ranking System</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="load-sample-btn" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60 transition" title="Load sample demo photos">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>Sample Demo</span>
+        </button>
+
+        <button id="clear-all-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400 dark:hover:bg-rose-900/50 transition" title="Clear all photos">
+          <i class="fa-regular fa-trash-can"></i>
+          <span class="hidden md:inline">Reset All</span>
+        </button>
+
+        <button id="theme-toggle" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition" aria-label="Toggle Theme">
+          <i class="fa-solid fa-moon dark:hidden"></i>
+          <i class="fa-solid fa-sun hidden dark:inline"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    
+    <!-- Hero / Stats Bar -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="md:col-span-2 bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-800 rounded-2xl p-6 sm:p-8 text-white shadow-xl shadow-indigo-600/10 flex flex-col justify-between relative overflow-hidden">
+        <div class="relative z-10 space-y-2">
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/20 backdrop-blur-sm">
+            <i class="fa-solid fa-bolt text-amber-300"></i> Auto Sorting & Real-time Update
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Photo Upload & Ranking Management</h2>
+          <p class="text-indigo-100 text-sm max-w-xl">
+            Apne device se koi bhi photo upload karein, usko desired Rank (#1, #2, #3...) dein, aur website turant ascending order mein arrange kar degi!
+          </p>
+        </div>
+        <div class="relative z-10 pt-4 flex flex-wrap gap-4 text-xs font-medium text-indigo-100">
+          <div class="flex items-center gap-1.5"><i class="fa-solid fa-check-circle text-emerald-400"></i> LocalStorage Saved</div>
+          <div class="flex items-center gap-1.5"><i class="fa-solid fa-check-circle text-emerald-400"></i> Instant Re-sorting</div>
+          <div class="flex items-center gap-1.5"><i class="fa-solid fa-check-circle text-emerald-400"></i> Device Upload</div>
+        </div>
+        <div class="absolute -right-8 -bottom-8 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+      </div>
+
+      <!-- Quick Stats Card -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col justify-between shadow-sm">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Live Statistics</h3>
+        <div class="grid grid-cols-2 gap-4 my-auto py-2">
+          <div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Total Photos</p>
+            <p id="stat-total-photos" class="text-3xl font-black text-slate-800 dark:text-white">0</p>
+          </div>
+          <div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Top Rank #1</p>
+            <p id="stat-top-rank" class="text-sm font-bold text-amber-500 truncate mt-1">None yet</p>
+          </div>
+        </div>
+        <div class="text-[11px] text-slate-400 flex items-center justify-between border-t border-slate-100 dark:border-slate-800 pt-3">
+          <span>Sorting Order:</span>
+          <span class="font-semibold text-indigo-600 dark:text-indigo-400">Ascending (1 → N)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= ADMIN CONTROL PANEL ================= -->
+    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm transition-colors">
+      <div class="pb-6 border-b border-slate-100 dark:border-slate-800">
+        <h2 class="text-lg font-bold flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+          </span>
+          Admin Control: Photo Upload & Rank Setup
+        </h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Apne computer ya mobile se photo chuniye aur uska rank number specify kijiye.</p>
+      </div>
+
+      <form id="upload-form" class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left: Upload Dropzone -->
+        <div class="lg:col-span-7 space-y-3">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Select Photo <span class="text-rose-500">*</span>
+          </label>
+
+          <div id="drop-zone" class="relative group cursor-pointer border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 rounded-2xl p-6 flex flex-col items-center justify-center text-center transition-all bg-slate-50/50 dark:bg-slate-800/40 min-h-[220px]">
+            <input type="file" id="file-input" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20">
+            
+            <div id="upload-placeholder" class="flex flex-col items-center justify-center space-y-2 pointer-events-none">
+              <div class="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
+                <i class="fa-regular fa-image"></i>
+              </div>
+              <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Click to browse or drag & drop photo here
+              </p>
+              <p class="text-xs text-slate-400">
+                Supports JPG, PNG, WEBP, GIF (Auto-compressed for fast storage)
+              </p>
+            </div>
+
+            <div id="upload-preview-container" class="hidden relative w-full flex flex-col items-center z-10 pointer-events-none">
+              <img id="upload-preview" src="" alt="Selected Preview" class="max-h-44 max-w-full rounded-xl object-contain shadow-md">
+              <span class="mt-2 text-xs font-medium text-indigo-600 dark:text-indigo-400 flex items-center gap-1 bg-indigo-50 dark:bg-indigo-950 px-2 py-0.5 rounded-full">
+                <i class="fa-solid fa-check"></i> Photo Selected (Click to change)
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Rank and Caption Fields -->
+        <div class="lg:col-span-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-4">
+            
+            <div>
+              <label for="rank-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                Assign Rank Position <span class="text-rose-500">*</span>
+              </label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 font-bold">#</span>
+                <input 
+                  type="number" 
+                  id="rank-input" 
+                  min="1" 
+                  placeholder="e.g. 1, 2, 3..." 
+                  required
+                  class="w-full pl-8 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm font-bold text-slate-800 dark:text-white transition"
+                >
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1 flex items-center justify-between">
+                <span>Rank 1 is Top Rank</span>
+                <span id="rank-suggestion" class="text-indigo-600 dark:text-indigo-400 font-medium cursor-pointer hover:underline"></span>
+              </p>
+            </div>
+
+            <div>
+              <label for="title-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                Photo Title / Name <span class="text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                  <i class="fa-solid fa-heading text-xs"></i>
+                </span>
+                <input 
+                  type="text" 
+                  id="title-input" 
+                  placeholder="e.g. Mountain View, Best Portrait..." 
+                  class="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm text-slate-800 dark:text-white transition"
+                >
+              </div>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-700/60 text-xs">
+              <label class="flex items-start gap-2 cursor-pointer">
+                <input type="checkbox" id="shift-conflict-chk" checked class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500">
+                <span class="text-slate-600 dark:text-slate-300">
+                  <strong>Smart Auto-Shift:</strong> Agar ye rank pehle se occupied hai, toh doosri photos ko 1 position aage shift karein.
+                </span>
+              </label>
+            </div>
+
+          </div>
+
+          <button 
+            type="submit" 
+            id="submit-btn" 
+            class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold rounded-xl shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition duration-150"
+          >
+            <i class="fa-solid fa-plus-circle"></i>
+            <span>Upload & Rank Photo</span>
+          </button>
+        </div>
+
+      </form>
+    </section>
+
+    <!-- ================= GALLERY TOOLBAR ================= -->
+    <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+          <i class="fa-solid fa-layer-group text-indigo-500"></i>
+          Ranked Gallery
+        </h2>
+        <span id="gallery-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+          0 photos
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="relative flex-1 sm:w-64">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 text-xs">
+            <i class="fa-solid fa-magnifying-glass"></i>
+          </span>
+          <input 
+            type="text" 
+            id="search-input" 
+            placeholder="Search by title or rank..." 
+            class="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-800 dark:text-white"
+          >
+        </div>
+
+        <select id="sort-order-select" class="text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-700 dark:text-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          <option value="asc">Rank: 1 → Top to Bottom</option>
+          <option value="desc">Rank: Bottom to Top</option>
+          <option value="newest">Recently Added First</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- ================= MAIN DYNAMIC GRID ================= -->
+    <section>
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden flex flex-col items-center justify-center py-16 px-4 text-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-3xl">
+        <div class="w-20 h-20 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-400 flex items-center justify-center text-3xl mb-4">
+          <i class="fa-solid fa-images"></i>
+        </div>
+        <h3 class="text-lg font-bold text-slate-700 dark:text-slate-200">No Photos Ranked Yet</h3>
+        <p class="text-sm text-slate-400 max-w-sm mt-1 mb-6">
+          Aap upar Control Panel se photos upload karein ya Sample Demo load karein.
+        </p>
+        <button id="empty-sample-btn" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition flex items-center gap-2 shadow-md shadow-indigo-600/20">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Load 4 Demo Photos
+        </button>
+      </div>
+
+      <!-- Active Grid -->
+      <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+    </section>
+
+  </main>
+
+  <!-- ================= EDIT RANK MODAL ================= -->
+  <div id="edit-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 hidden opacity-0 transition-opacity duration-200">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl transform scale-95 transition-transform duration-200" id="edit-modal-card">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-pen-to-square text-indigo-600 dark:text-indigo-400"></i>
+          Update Photo Rank
+        </h3>
+        <button id="close-modal-btn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="py-4 space-y-4">
+        <div class="flex items-center gap-4 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl">
+          <img id="modal-img-preview" src="" alt="Thumbnail" class="w-16 h-16 rounded-lg object-cover border border-slate-200 dark:border-slate-700">
+          <div class="overflow-hidden">
+            <h4 id="modal-photo-title" class="font-bold text-sm text-slate-800 dark:text-slate-100 truncate">Photo Name</h4>
+            <p class="text-xs text-slate-400">Current Rank: <span id="modal-current-rank" class="font-bold text-indigo-600 dark:text-indigo-400">#1</span></p>
+          </div>
+        </div>
+
+        <div>
+          <label for="modal-rank-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+            New Rank Position:
+          </label>
+          <div class="flex items-center gap-2">
+            <button type="button" id="modal-rank-dec" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-base transition">-</button>
+            <input 
+              type="number" 
+              id="modal-rank-input" 
+              min="1" 
+              class="flex-1 text-center py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl font-black text-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            >
+            <button type="button" id="modal-rank-inc" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-base transition">+</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="modal-title-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+            Edit Title:
+          </label>
+          <input 
+            type="text" 
+            id="modal-title-input" 
+            class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          >
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+        <button id="modal-cancel-btn" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          Cancel
+        </button>
+        <button id="modal-save-btn" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-600/30 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-floppy-disk"></i> Save & Re-Rank
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LIGHTBOX PREVIEW ================= -->
+  <div id="lightbox-modal" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-200">
+    <button id="close-lightbox-btn" class="absolute top-6 right-6 text-white/80 hover:text-white text-3xl z-10">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <div class="max-w-4xl max-h-[90vh] flex flex-col items-center">
+      <img id="lightbox-img" src="" alt="Full Preview" class="max-h-[75vh] max-w-full rounded-2xl shadow-2xl object-contain">
+      <div class="mt-4 text-center">
+        <span id="lightbox-rank-badge" class="px-3 py-1 rounded-full text-xs font-black bg-amber-500 text-slate-950">#1 Rank</span>
+        <h3 id="lightbox-title" class="text-white text-lg font-bold mt-2">Photo Title</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TOAST CONTAINER ================= -->
+  <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ================= JAVASCRIPT ================= -->
+  <script>
+    const STORAGE_KEY = 'photorank_standalone_v1';
+    const THEME_KEY = 'photorank_theme_preference';
+
+    let photos = [];
+    let editingPhotoId = null;
+    let currentSelectedImageData = null;
+
+    const uploadForm = document.getElementById('upload-form');
+    const fileInput = document.getElementById('file-input');
+    const dropZone = document.getElementById('drop-zone');
+    const uploadPlaceholder = document.getElementById('upload-placeholder');
+    const uploadPreviewContainer = document.getElementById('upload-preview-container');
+    const uploadPreview = document.getElementById('upload-preview');
+    const rankInput = document.getElementById('rank-input');
+    const titleInput = document.getElementById('title-input');
+    const shiftConflictChk = document.getElementById('shift-conflict-chk');
+    const rankSuggestion = document.getElementById('rank-suggestion');
+
+    const galleryGrid = document.getElementById('gallery-grid');
+    const emptyState = document.getElementById('empty-state');
+    const galleryCountBadge = document.getElementById('gallery-count-badge');
+    const statTotalPhotos = document.getElementById('stat-total-photos');
+    const statTopRank = document.getElementById('stat-top-rank');
+    const searchInput = document.getElementById('search-input');
+    const sortOrderSelect = document.getElementById('sort-order-select');
+
+    const editModal = document.getElementById('edit-modal');
+    const editModalCard = document.getElementById('edit-modal-card');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+    const modalCancelBtn = document.getElementById('modal-cancel-btn');
+    const modalSaveBtn = document.getElementById('modal-save-btn');
+    const modalImgPreview = document.getElementById('modal-img-preview');
+    const modalPhotoTitle = document.getElementById('modal-photo-title');
+    const modalCurrentRank = document.getElementById('modal-current-rank');
+    const modalRankInput = document.getElementById('modal-rank-input');
+    const modalTitleInput = document.getElementById('modal-title-input');
+    const modalRankDec = document.getElementById('modal-rank-dec');
+    const modalRankInc = document.getElementById('modal-rank-inc');
+
+    const lightboxModal = document.getElementById('lightbox-modal');
+    const closeLightboxBtn = document.getElementById('close-lightbox-btn');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const lightboxTitle = document.getElementById('lightbox-title');
+    const lightboxRankBadge = document.getElementById('lightbox-rank-badge');
+
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    const clearAllBtn = document.getElementById('clear-all-btn');
+    const loadSampleBtn = document.getElementById('load-sample-btn');
+    const emptySampleBtn = document.getElementById('empty-sample-btn');
+    const toastContainer = document.getElementById('toast-container');
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadPhotosFromStorage();
+      setupEventListeners();
+      renderGallery();
+      updateNextRankSuggestion();
+    });
+
+    function initTheme() {
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    themeToggleBtn.addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      showToast(isDark ? 'Dark Mode Activated 🌙' : 'Light Mode Activated ☀️', 'info');
+    });
+
+    function loadPhotosFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        photos = raw ? JSON.parse(raw) : [];
+      } catch (err) {
+        photos = [];
+      }
+    }
+
+    function savePhotosToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(photos));
+      } catch (err) {
+        showToast('Storage Limit Exceeded! Delete some photos.', 'error');
+      }
+    }
+
+    function compressAndReadImage(file) {
+      return new Promise((resolve, reject) => {
+        if (!file.type.startsWith('image/')) {
+          reject(new Error('File is not an image'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const MAX_SIZE = 1200;
+            let width = img.width;
+            let height = img.height;
+
+            if (width > height && width > MAX_SIZE) {
+              height = Math.round((height * MAX_SIZE) / width);
+              width = MAX_SIZE;
+            } else if (height > MAX_SIZE) {
+              width = Math.round((width * MAX_SIZE) / height);
+              height = MAX_SIZE;
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.82));
+          };
+          img.onerror = () => reject(new Error('Image failed to load'));
+          img.src = e.target.result;
+        };
+        reader.onerror = () => reject(new Error('Failed to read file'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function setupEventListeners() {
+      fileInput.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (file) await handleSelectedFile(file);
+      });
+
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add('drag-active');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('drag-active');
+        });
+      });
+
+      dropZone.addEventListener('drop', async (e) => {
+        const file = e.dataTransfer.files[0];
+        if (file) await handleSelectedFile(file);
+      });
+
+      uploadForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        handlePhotoUploadSubmit();
+      });
+
+      searchInput.addEventListener('input', () => renderGallery());
+      sortOrderSelect.addEventListener('change', () => renderGallery());
+
+      rankSuggestion.addEventListener('click', () => {
+        rankInput.value = getNextAvailableRank();
+      });
+
+      loadSampleBtn.addEventListener('click', loadSampleDemoData);
+      emptySampleBtn.addEventListener('click', loadSampleDemoData);
+
+      clearAllBtn.addEventListener('click', () => {
+        if (photos.length === 0) return showToast('No photos to reset.', 'info');
+        if (confirm('Are you sure you want to delete all photos and reset rankings?')) {
+          photos = [];
+          savePhotosToStorage();
+          renderGallery();
+          updateNextRankSuggestion();
+          showToast('All photos have been reset.', 'success');
+        }
+      });
+
+      closeModalBtn.addEventListener('click', closeEditModal);
+      modalCancelBtn.addEventListener('click', closeEditModal);
+      modalSaveBtn.addEventListener('click', saveModalRankEdit);
+
+      modalRankDec.addEventListener('click', () => {
+        let val = parseInt(modalRankInput.value, 10) || 1;
+        if (val > 1) modalRankInput.value = val - 1;
+      });
+
+      modalRankInc.addEventListener('click', () => {
+        let val = parseInt(modalRankInput.value, 10) || 1;
+        modalRankInput.value = val + 1;
+      });
+
+      closeLightboxBtn.addEventListener('click', closeLightbox);
+      lightboxModal.addEventListener('click', (e) => {
+        if (e.target === lightboxModal) closeLightbox();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeEditModal();
+          closeLightbox();
+        }
+      });
+    }
+
+    async function handleSelectedFile(file) {
+      try {
+        const compressedDataUrl = await compressAndReadImage(file);
+        currentSelectedImageData = compressedDataUrl;
+        uploadPreview.src = compressedDataUrl;
+        uploadPlaceholder.classList.add('hidden');
+        uploadPreviewContainer.classList.remove('hidden');
+
+        if (!rankInput.value) {
+          rankInput.value = getNextAvailableRank();
+        }
+        showToast('Photo selected! Set rank & click Upload.', 'info');
+      } catch (err) {
+        showToast('Invalid image file.', 'error');
+      }
+    }
+
+    function resetUploadForm() {
+      fileInput.value = '';
+      currentSelectedImageData = null;
+      uploadPreview.src = '';
+      uploadPreviewContainer.classList.add('hidden');
+      uploadPlaceholder.classList.remove('hidden');
+      titleInput.value = '';
+      rankInput.value = '';
+      updateNextRankSuggestion();
+    }
+
+    function getNextAvailableRank() {
+      if (photos.length === 0) return 1;
+      return Math.max(...photos.map(p => p.rank)) + 1;
+    }
+
+    function updateNextRankSuggestion() {
+      rankSuggestion.textContent = `Suggested Next: #${getNextAvailableRank()}`;
+    }
+
+    function handlePhotoUploadSubmit() {
+      if (!currentSelectedImageData) {
+        showToast('Please select or drop a photo first!', 'error');
+        return;
+      }
+
+      const assignedRank = parseInt(rankInput.value, 10);
+      if (isNaN(assignedRank) || assignedRank < 1) {
+        showToast('Please enter a valid rank number (1 or higher).', 'error');
+        return;
+      }
+
+      const title = titleInput.value.trim() || `Photo #${assignedRank}`;
+      if (shiftConflictChk.checked) {
+        shiftRanksForInsert(assignedRank);
+      }
+
+      photos.push({
+        id: 'p_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+        title: title,
+        rank: assignedRank,
+        imageData: currentSelectedImageData,
+        createdAt: Date.now()
+      });
+
+      normalizeAndSave();
+      resetUploadForm();
+      renderGallery();
+      showToast(`Photo ranked at #${assignedRank} successfully!`, 'success');
+    }
+
+    function shiftRanksForInsert(targetRank) {
+      photos.forEach(photo => {
+        if (photo.rank >= targetRank) {
+          photo.rank += 1;
+        }
+      });
+    }
+
+    function updatePhotoRank(photoId, newRank, newTitle = null) {
+      const photo = photos.find(p => p.id === photoId);
+      if (!photo) return;
+
+      newRank = Math.max(1, parseInt(newRank, 10) || 1);
+      const oldRank = photo.rank;
+
+      if (newTitle !== null) {
+        photo.title = newTitle.trim() || photo.title;
+      }
+
+      if (oldRank === newRank) {
+        savePhotosToStorage();
+        renderGallery();
+        return;
+      }
+
+      if (newRank < oldRank) {
+        photos.forEach(p => {
+          if (p.id !== photoId && p.rank >= newRank && p.rank < oldRank) {
+            p.rank += 1;
+          }
+        });
+      } else {
+        photos.forEach(p => {
+          if (p.id !== photoId && p.rank <= newRank && p.rank > oldRank) {
+            p.rank -= 1;
+          }
+        });
+      }
+
+      photo.rank = newRank;
+      normalizeAndSave();
+      renderGallery();
+      showToast(`Rank updated to #${newRank}!`, 'success');
+    }
+
+    function quickStepRank(photoId, direction) {
+      const sorted = [...photos].sort((a, b) => a.rank - b.rank);
+      const currentIndex = sorted.findIndex(p => p.id === photoId);
+      if (currentIndex === -1) return;
+
+      if (direction === 'up' && currentIndex > 0) {
+        const targetPhoto = sorted[currentIndex - 1];
+        const currentPhoto = sorted[currentIndex];
+        const temp = currentPhoto.rank;
+        currentPhoto.rank = targetPhoto.rank;
+        targetPhoto.rank = temp;
+        if (currentPhoto.rank === targetPhoto.rank) {
+          if (currentPhoto.rank > 1) currentPhoto.rank -= 1;
+          else targetPhoto.rank += 1;
+        }
+        normalizeAndSave();
+        renderGallery();
+        showToast(`Moved Up to #${currentPhoto.rank}`, 'info');
+      } else if (direction === 'down' && currentIndex < sorted.length - 1) {
+        const targetPhoto = sorted[currentIndex + 1];
+        const currentPhoto = sorted[currentIndex];
+        const temp = currentPhoto.rank;
+        currentPhoto.rank = targetPhoto.rank;
+        targetPhoto.rank = temp;
+        if (currentPhoto.rank === targetPhoto.rank) targetPhoto.rank += 1;
+        normalizeAndSave();
+        renderGallery();
+        showToast(`Moved Down to #${currentPhoto.rank}`, 'info');
+      }
+    }
+
+    function deletePhoto(photoId) {
+      const photo = photos.find(p => p.id === photoId);
+      if (!photo) return;
+
+      if (confirm(`Delete "${photo.title}" (Rank #${photo.rank})?`)) {
+        const deletedRank = photo.rank;
+        photos = photos.filter(p => p.id !== photoId);
+        photos.forEach(p => {
+          if (p.rank > deletedRank) p.rank -= 1;
+        });
+        normalizeAndSave();
+        renderGallery();
+        updateNextRankSuggestion();
+        showToast('Photo deleted & ranks adjusted.', 'info');
+      }
+    }
+
+    function normalizeAndSave() {
+      photos.sort((a, b) => a.rank - b.rank || a.createdAt - b.createdAt);
+      savePhotosToStorage();
+    }
+
+    function renderGallery() {
+      const searchQuery = searchInput.value.trim().toLowerCase();
+      const sortMode = sortOrderSelect.value;
+
+      let displayPhotos = [...photos].filter(photo => {
+        if (!searchQuery) return true;
+        return photo.title.toLowerCase().includes(searchQuery) ||
+               ('#' + photo.rank).includes(searchQuery) ||
+               photo.rank.toString() === searchQuery;
+      });
+
+      if (sortMode === 'asc') {
+        displayPhotos.sort((a, b) => a.rank - b.rank || a.createdAt - b.createdAt);
+      } else if (sortMode === 'desc') {
+        displayPhotos.sort((a, b) => b.rank - a.rank || b.createdAt - a.createdAt);
+      } else if (sortMode === 'newest') {
+        displayPhotos.sort((a, b) => b.createdAt - a.createdAt);
+      }
+
+      statTotalPhotos.textContent = photos.length;
+      galleryCountBadge.textContent = `${photos.length} photo${photos.length === 1 ? '' : 's'}`;
+
+      const topPhoto = [...photos].sort((a, b) => a.rank - b.rank)[0];
+      if (topPhoto) {
+        statTopRank.textContent = `#1: ${topPhoto.title}`;
+        statTopRank.className = 'text-sm font-bold text-amber-500 truncate mt-1';
+      } else {
+        statTopRank.textContent = 'None yet';
+        statTopRank.className = 'text-sm font-bold text-slate-400 truncate mt-1';
+      }
+
+      if (displayPhotos.length === 0) {
+        galleryGrid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      galleryGrid.innerHTML = '';
+
+      displayPhotos.forEach(photo => {
+        const card = document.createElement('div');
+        card.className = 'photo-card-anim group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col relative';
+
+        let rankBadgeClass = 'rank-badge-standard';
+        let rankIcon = '';
+        let crownTag = '';
+
+        if (photo.rank === 1) {
+          rankBadgeClass = 'rank-badge-gold';
+          rankIcon = '<i class="fa-solid fa-crown text-amber-900 mr-1 animate-pulse"></i>';
+          crownTag = '<span class="text-[10px] font-black uppercase tracking-wider bg-amber-400 text-amber-950 px-1.5 py-0.5 rounded ml-1.5 shadow-sm">TOP #1</span>';
+        } else if (photo.rank === 2) {
+          rankBadgeClass = 'rank-badge-silver';
+          rankIcon = '<i class="fa-solid fa-medal text-slate-800 mr-1"></i>';
+        } else if (photo.rank === 3) {
+          rankBadgeClass = 'rank-badge-bronze';
+          rankIcon = '<i class="fa-solid fa-award text-amber-200 mr-1"></i>';
+        }
+
+        card.innerHTML = `
+          <div class="relative w-full aspect-[4/3] bg-slate-100 dark:bg-slate-800 overflow-hidden cursor-pointer">
+            <img 
+              src="${photo.imageData}" 
+              alt="${photo.title}" 
+              loading="lazy"
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              onclick="openLightbox('${photo.id}')"
+            >
+            
+            <div class="absolute top-3 left-3 z-10 flex items-center">
+              <div class="${rankBadgeClass} px-3 py-1.5 rounded-full font-black text-xs flex items-center shadow-lg">
+                ${rankIcon}
+                <span>Rank #${photo.rank}</span>
+              </div>
+              ${crownTag}
+            </div>
+
+            <div class="absolute top-3 right-3 z-10 flex items-center gap-1.5 opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+              <button onclick="quickStepRank('${photo.id}', 'up')" class="card-action-btn hover:text-indigo-600" title="Move Rank Up">
+                <i class="fa-solid fa-arrow-up"></i>
+              </button>
+              <button onclick="quickStepRank('${photo.id}', 'down')" class="card-action-btn hover:text-indigo-600" title="Move Rank Down">
+                <i class="fa-solid fa-arrow-down"></i>
+              </button>
+              <button onclick="openLightbox('${photo.id}')" class="card-action-btn hover:text-indigo-600" title="Zoom">
+                <i class="fa-solid fa-expand"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-bold text-sm text-slate-800 dark:text-slate-100 truncate" title="${photo.title}">
+                  ${photo.title}
+                </h3>
+                <span class="text-[10px] font-semibold text-slate-400">#${photo.rank}</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">
+                Added: ${new Date(photo.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+              </p>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
+              <button 
+                onclick="openEditModal('${photo.id}')" 
+                class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition flex items-center justify-center gap-1.5"
+              >
+                <i class="fa-solid fa-pen-to-square text-[11px]"></i>
+                <span>Edit Rank</span>
+              </button>
+
+              <button 
+                onclick="deletePhoto('${photo.id}')" 
+                class="p-2 rounded-lg text-xs text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition" 
+                title="Delete Photo"
+              >
+                <i class="fa-regular fa-trash-can"></i>
+              </button>
+            </div>
+          </div>
+        `;
+        galleryGrid.appendChild(card);
+      });
+    }
+
+    function openEditModal(photoId) {
+      const photo = photos.find(p => p.id === photoId);
+      if (!photo) return;
+
+      editingPhotoId = photoId;
+      modalImgPreview.src = photo.imageData;
+      modalPhotoTitle.textContent = photo.title;
+      modalCurrentRank.textContent = `#${photo.rank}`;
+      modalRankInput.value = photo.rank;
+      modalTitleInput.value = photo.title;
+
+      editModal.classList.remove('hidden');
+      setTimeout(() => {
+        editModal.classList.remove('opacity-0');
+        editModalCard.classList.remove('scale-95');
+        editModalCard.classList.add('scale-100');
+        modalRankInput.focus();
+        modalRankInput.select();
+      }, 10);
+    }
+
+    function closeEditModal() {
+      editingPhotoId = null;
+      editModal.classList.add('opacity-0');
+      editModalCard.classList.remove('scale-100');
+      editModalCard.classList.add('scale-95');
+      setTimeout(() => editModal.classList.add('hidden'), 200);
+    }
+
+    function saveModalRankEdit() {
+      if (!editingPhotoId) return;
+      const newRank = parseInt(modalRankInput.value, 10);
+      const newTitle = modalTitleInput.value.trim();
+
+      if (isNaN(newRank) || newRank < 1) {
+        showToast('Enter a valid rank number (1 or higher).', 'error');
+        return;
+      }
+
+      updatePhotoRank(editingPhotoId, newRank, newTitle);
+      closeEditModal();
+    }
+
+    function openLightbox(photoId) {
+      const photo = photos.find(p => p.id === photoId);
+      if (!photo) return;
+      lightboxImg.src = photo.imageData;
+      lightboxTitle.textContent = photo.title;
+      lightboxRankBadge.textContent = `Rank #${photo.rank}`;
+      lightboxModal.classList.remove('hidden');
+      setTimeout(() => lightboxModal.classList.remove('opacity-0'), 10);
+    }
+
+    function closeLightbox() {
+      lightboxModal.classList.add('opacity-0');
+      setTimeout(() => lightboxModal.classList.add('hidden'), 200);
+    }
+
+    function showToast(message, type = 'info') {
+      const toast = document.createElement('div');
+      toast.className = 'toast-anim px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-xs font-semibold backdrop-blur-md pointer-events-auto border transition-all duration-300';
+
+      let icon = '<i class="fa-solid fa-circle-info text-indigo-500 text-sm"></i>';
+      if (type === 'success') {
+        toast.classList.add('bg-slate-900', 'text-white', 'border-emerald-500/40', 'dark:bg-white', 'dark:text-slate-900');
+        icon = '<i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>';
+      } else if (type === 'error') {
+        toast.classList.add('bg-rose-950', 'text-rose-100', 'border-rose-700/50');
+        icon = '<i class="fa-solid fa-circle-exclamation text-rose-400 text-sm"></i>';
+      } else {
+        toast.classList.add('bg-slate-900', 'text-white', 'border-slate-700', 'dark:bg-slate-800', 'dark:text-slate-100');
+      }
+
+      toast.innerHTML = `${icon}<span>${message}</span>`;
+      toastContainer.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    async function loadSampleDemoData() {
+      const sampleItems = [
+        { title: 'Golden Sunset Horizon', rank: 1, url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80' },
+        { title: 'Majestic Snowy Mountains', rank: 2, url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=600&q=80' },
+        { title: 'Neon Cyber City Lights', rank: 3, url: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=600&q=80' },
+        { title: 'Serene Emerald Forest', rank: 4, url: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=600&q=80' }
+      ];
+
+      showToast('Loading sample photos... Please wait', 'info');
+
+      for (let i = 0; i < sampleItems.length; i++) {
+        const item = sampleItems[i];
+        const img = new Image();
+        img.crossOrigin = 'Anonymous';
+        await new Promise((resolve) => {
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            photos.push({
+              id: 'sample_' + Date.now() + '_' + i,
+              title: item.title,
+              rank: item.rank,
+              imageData: canvas.toDataURL('image/jpeg', 0.8),
+              createdAt: Date.now() - (i * 60000)
+            });
+            resolve();
+          };
+          img.onerror = () => resolve();
+          img.src = item.url;
+        });
+      }
+
+      normalizeAndSave();
+      renderGallery();
+      updateNextRankSuggestion();
+      showToast('4 Demo Photos loaded with Ranks #1 to #4!', 'success');
+    }
+  </script>
+</body>
+</html>
